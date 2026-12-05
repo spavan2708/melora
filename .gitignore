@@ -1,0 +1,80 @@
+
+# ==============================
+# SECRETS — NEVER UPLOAD
+# ==============================
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+secrets/
+credentials/
+config/secrets.*
+
+# ==============================
+# PYTHON
+# ==============================
+__pycache__/
+*.py[cod]
+*.pyo
+*.so
+*.egg-info/
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+
+# ==============================
+# VIRTUAL ENVIRONMENTS
+# ==============================
+.venv/
+venv/
+env/
+ENV/
+
+# ==============================
+# DATASETS & PRIVATE DATA
+# ==============================
+data/
+datasets/
+HAM10000/
+.cache/
+kaggle.json
+kagglehub/
+*.zip
+
+# ==============================
+# MODEL WEIGHTS & CHECKPOINTS
+# ==============================
+*.pth
+*.pt
+*.pkl
+*.h5
+*.onnx
+
+# ==============================
+# JUPYTER
+# ==============================
+.ipynb_checkpoints/
+
+# ==============================
+# LOGS & TEMPORARY FILES
+# ==============================
+*.log
+*.tmp
+temp/
+tmp/
+
+# ==============================
+# OS & EDITORS
+# ==============================
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/
+
+# ==============================
+# NODE (IF USED)
+# ==============================
+node_modules/
+dist/
+build/
