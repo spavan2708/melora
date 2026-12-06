@@ -102,11 +102,53 @@ def load_metadata(dataset_dir: str | Path | None = None) -> pd.DataFrame:
     if unknown:
         raise ValueError(f"Metadata contains unknown diagnostic classes: {unknown}")
 
+    # HAM10000 may be distributed with duplicate copies of the image folders
+    # whose names differ only by capitalization (for example, HAM10000_images_part_1
+    # and ham10000_images_part_1). Prefer the canonical folder names and do not
+    # recursively scan the entire dataset, which would count those copies twice.
+    image_folder_names = (
+        "HAM10000_images_part_1",
+        "HAM10000_images_part_2",
+    )
+
     image_paths: dict[str, Path] = {}
-    for image_path in root.rglob("*.jpg"):
-        if image_path.stem in image_paths:
-            raise ValueError(f"Duplicate image file for ID {image_path.stem}")
-        image_paths[image_path.stem] = image_path
+
+    for folder_name in image_folder_names:
+        image_folder = root / folder_name
+
+        # Be tolerant of datasets where the folder capitalization differs.
+        if not image_folder.is_dir():
+            matches = [
+                child
+                for child in root.iterdir()
+                if child.is_dir() and child.name.casefold() == folder_name.casefold()
+            ]
+            if len(matches) == 1:
+                image_folder = matches[0]
+            elif len(matches) > 1:
+                raise ValueError(
+                    f"Multiple folders match {folder_name!r} "
+                    f"(case-insensitive): {[str(path) for path in matches]}"
+                )
+
+        if not image_folder.is_dir():
+            raise FileNotFoundError(
+                f"HAM10000 image folder not found: {root / folder_name}"
+            )
+
+        for image_path in image_folder.glob("*.jpg"):
+            image_id = image_path.stem
+            if image_id in image_paths:
+                raise ValueError(
+                    f"Duplicate image file for ID {image_id}: "
+                    f"{image_paths[image_id]} and {image_path}"
+                )
+            image_paths[image_id] = image_path
+
+    if not image_paths:
+        raise FileNotFoundError(
+            f"No JPEG images found in the expected HAM10000 image folders under {root}"
+        )
 
     frame["path"] = frame["image_id"].map(image_paths)
     missing_images = frame.loc[frame["path"].isna(), "image_id"].tolist()
