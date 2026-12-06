@@ -2,10 +2,12 @@
 import torch
 import torch.nn as nn
 
+from src.config import NUM_CLASSES
+
 
 class SkinCancerCNN(nn.Module):
 
-    def __init__(self, num_classes=7):
+    def __init__(self, num_classes=NUM_CLASSES):
         super().__init__()
 
         self.conv1 = nn.Sequential(

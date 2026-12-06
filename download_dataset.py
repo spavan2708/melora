@@ -1,9 +1,11 @@
 import kagglehub
 
+from src.config import KAGGLE_DATASET_ID
+
 print("Starting HAM10000 download...")
 
 path = kagglehub.dataset_download(
-    "kmader/skin-cancer-mnist-ham10000"
+    KAGGLE_DATASET_ID
 )
 
 print("\nDownload completed!")

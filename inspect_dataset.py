@@ -1,11 +1,7 @@
 
-from pathlib import Path
+from src.data import resolve_dataset_dir
 
-# KaggleHub dataset location
-DATASET_PATH = Path(
-    "/Users/pavans/.cache/kagglehub/datasets/"
-    "kmader/skin-cancer-mnist-ham10000/versions/2"
-)
+DATASET_PATH = resolve_dataset_dir()
 
 print("===== DATASET INSPECTION =====")
 

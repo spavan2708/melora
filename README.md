@@ -1,10 +1,10 @@
-# DermaAI — Skin Lesion Classification
+# MELORA — Skin Lesion Classification
 
 An experimental deep learning research platform for classifying dermoscopic skin lesion images into seven categories using transfer learning with ResNet50.
 
 ## Overview
 
-DermaAI uses computer vision and deep learning to classify skin lesion images. It includes model evaluation, visual explainability through Grad-CAM, and an interactive Streamlit interface.
+MELORA uses computer vision and deep learning to classify skin lesion images. It includes model evaluation, visual explainability through Grad-CAM, and an interactive Streamlit interface.
 
 The project compares three approaches:
 - Custom CNN trained from scratch
@@ -48,15 +48,15 @@ The dataset was split using lesion IDs to reduce the risk of images from the sam
 
 ## Model Comparison
 
-Test-set results:
+Historical test-set results (not yet independently reproduced):
 
 | Model | Accuracy | Balanced Accuracy | Macro F1 |
 |---|---:|---:|---:|
 | Scratch CNN | 50.99% | 42.69% | 33.78% |
 | Pretrained ResNet50 | 67.09% | 59.03% | 46.16% |
-| Fine-tuned ResNet50 | **73.86%** | 58.52% | **55.54%** |
+| Fine-tuned ResNet50 | 73.86% | 58.52% | 55.54% |
 
-Fine-tuned ResNet50 achieved the highest overall accuracy and Macro F1 among the three evaluated models.
+The notebook contains conflicting fine-tuned ResNet50 metrics: a manual evaluation recorded 67.29% accuracy, 59.47% balanced accuracy, and 46.56% macro F1, while the model comparison recorded 73.86%, 58.52%, and 55.54%. Neither result is currently treated as authoritative. Run the evaluation commands below before citing test results.
 
 ## Explainability
 
@@ -92,8 +92,8 @@ These heatmaps provide approximate model attribution. They are not lesion segmen
 Clone the repository:
 
 ```bash
-git clone YOUR_GITHUB_REPOSITORY_URL
-cd skin-cancer-classifier
+git clone https://github.com/spavan2708/melora.git
+cd melora
 ```
 
 Create and activate a virtual environment:
@@ -106,10 +106,50 @@ source .venv/bin/activate
 Install dependencies:
 
 ```bash
-pip install torch torchvision numpy pandas matplotlib seaborn scikit-learn pillow opencv-python streamlit tqdm
+pip install torch torchvision numpy pandas matplotlib seaborn scikit-learn pillow opencv-python streamlit tqdm kagglehub
 ```
 
-Download the HAM10000 dataset using the project's dataset download script and ensure the model checkpoint is available.
+The dataset directory defaults to the KaggleHub version 2 cache path used during development. To use another location, set `MELORA_DATASET_DIR` to the directory containing `HAM10000_metadata.csv` and both image directories. Model checkpoints are intentionally excluded from Git and must be present in `models/`.
+
+### Reproducible evaluation
+
+Run these commands from the repository root with the project environment. They preserve the established sequential `GroupShuffleSplit` procedure and seed 42, validate the 6,412 / 1,579 / 2,024 split sizes and lesion separation, and create `artifacts/splits/ham10000_seed42.json` on first run. An existing manifest is checked and never silently replaced.
+
+Evaluate the fine-tuned ResNet50 checkpoint:
+
+```bash
+PYTHONHASHSEED=42 MELORA_DATASET_DIR="/path/to/HAM10000" .venv/bin/python -m src.evaluate_checkpoint --model resnet50_finetuned --device mps
+```
+
+Compare all three existing checkpoints on the same test loader:
+
+```bash
+PYTHONHASHSEED=42 MELORA_DATASET_DIR="/path/to/HAM10000" .venv/bin/python -m src.compare_models --device mps
+```
+
+Omit `MELORA_DATASET_DIR` when using the development machine's default cache path. Use `--device auto` to select MPS, CUDA, or CPU automatically. Evaluation output is written to a new timestamped directory under `artifacts/evaluations/`; each run contains metrics, a confusion matrix, per-image labels and scores, checkpoint and split hashes, configuration, and software/device versions. Evaluation directories are ignored by Git.
+
+For notebook training reproducibility, start Jupyter with `PYTHONHASHSEED=42`; the notebook seeds Python, NumPy, PyTorch, and data-loader shuffling when its first cell runs. PyTorch deterministic operations are requested with warnings enabled. MPS and platform libraries may still produce small nondeterministic differences, so MELORA does not claim bitwise determinism across devices or software versions.
+
+### Phase 2 E0-E4 screening
+
+The approved sequential runner uses `best_resnet50.pth` as the common initialization, evaluates only train and validation data, and writes one subdirectory per experiment under `models/experiments/`. Each directory contains `config.json`, `metadata.json`, `training.log`, per-epoch `history.json` and `history.csv`, and the best validation-selected checkpoint. The root directory contains the sequential screen summary. E4 uses longest-edge resize and centered mean-color padding; its RGB fill is derived from the ImageNet mean so the padded pixels normalize close to zero. If E4 is selected, use `--transform-variant aspect_pad` for finalized evaluation and set the matching inference transform before deploying that model.
+
+```bash
+PYTHONHASHSEED=42 MELORA_DATASET_DIR="/path/to/HAM10000" .venv/bin/python -m src.train_experiment --device mps
+```
+
+The default runner runs E0 through E4 sequentially with seed 42. `--seed` and `--experiments` allow explicitly controlled follow-up runs; selected experiments must begin with E0 so regression flags have a baseline. Training-selection checkpoints are chosen by validation macro F1, with validation balanced accuracy as the tie-breaker. Test data is not loaded by the runner.
+
+### Phase 2 seed repeatability
+
+The approved repeatability runner reuses the original seed-42 E0/E1/E3 results only after verifying exact configuration, split-manifest, and initialization checkpoint provenance. It runs the same three variants sequentially for seeds 21 and 84, then writes per-class metrics, true-positive counts, per-epoch loss/metrics, and mean/sample-standard-deviation summaries beneath a new directory in `models/experiments/`.
+
+```bash
+.venv/bin/python -m src.run_seed_repeats --device mps
+```
+
+The runner uses the local HAM10000 cache when `MELORA_DATASET_DIR` is omitted. It does not load or evaluate the test split. Three-seed summaries are descriptive and do not establish statistical significance.
 
 Launch the application:
 
@@ -131,6 +171,9 @@ skin-cancer-classifier/
 │   └── 01_eda.ipynb
 │
 ├── src/
+│   ├── config.py
+│   ├── data.py
+│   ├── evaluate_checkpoint.py
 │   ├── model.py
 │   ├── resnet_model.py
 │   ├── predict.py
@@ -148,6 +191,28 @@ skin-cancer-classifier/
 
 *The structure above describes the main project components; additional files may exist.*
 
+## Phase 4 sampler intensity sweep
+
+The controlled sampler sweep uses unweighted cross entropy for all sampler
+strengths and per-image weights `training_class_count ** (-alpha)`, with
+replacement and 6,412 draws per epoch. It runs the alpha 0.50 / seed 21 pilot
+first, then continues the approved runs sequentially. It requires Apple MPS on
+the intended Mac:
+
+```bash
+./.venv/bin/python -m src.run_sampler_intensity --device mps
+```
+
+To run only the pilot:
+
+```bash
+./.venv/bin/python -m src.run_sampler_intensity --device mps --pilot-only
+```
+
+Outputs are written to a new timestamped directory under
+`models/experiments/phase4_sampler_intensity_<timestamp>/`. The fixed test
+partition is not loaded by this runner.
+
 ## Limitations
 
 - The dataset has substantial class imbalance.
@@ -158,7 +223,7 @@ skin-cancer-classifier/
 
 ## Disclaimer
 
-**DermaAI is an experimental academic research prototype. It is not a clinically validated diagnostic system.**
+**MELORA is an experimental academic research prototype. It is not a clinically validated diagnostic system.**
 
 Predictions and confidence scores must not be used for medical diagnosis, treatment decisions, or self-assessment. Consult a qualified healthcare professional for medical concerns.
 

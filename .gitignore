@@ -59,6 +59,7 @@ kagglehub/
 # ==============================
 # LOGS & TEMPORARY FILES
 # ==============================
+artifacts/evaluations/
 *.log
 *.tmp
 temp/
@@ -78,3 +79,8 @@ Thumbs.db
 node_modules/
 dist/
 build/
+
+# ==============================
+# GENERATED EXPERIMENT OUTPUTS
+# ==============================
+models/experiments/

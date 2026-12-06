@@ -4,11 +4,15 @@ import torch.nn as nn
 
 from torchvision import models
 
+from src.config import NUM_CLASSES
 
-def create_resnet50(num_classes=7):
 
-    # Load ResNet50 pretrained on ImageNet
-    weights = models.ResNet50_Weights.DEFAULT
+def create_resnet50(num_classes=NUM_CLASSES, pretrained=True):
+
+    # Inference/evaluation from a complete checkpoint must not need the
+    # separate ImageNet weights file. Keep the historical default for callers
+    # that intentionally initialize a new transfer-learning model.
+    weights = models.ResNet50_Weights.DEFAULT if pretrained else None
 
     model = models.resnet50(weights=weights)
 
