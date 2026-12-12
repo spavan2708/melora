@@ -1,0 +1,9 @@
+torch>=2.0
+torchvision>=0.15
+streamlit>=1.30
+numpy
+opencv-python
+pandas
+Pillow
+scikit-learn
+matplotlib

@@ -20,7 +20,8 @@ from src.config import (
 from src.data import build_transform
 
 
-MODEL_PATH = CHECKPOINT_PATHS["Fine-tuned ResNet50"]
+MODEL_PATH = Path(__file__).resolve().parent.parent / "models" / "melora_final_phase5_2.pth"
+TEMPERATURE = 1.4654481410980225
 
 
 # ==========================================
@@ -104,7 +105,7 @@ def predict_image(image_path, model):
         outputs = model(image_tensor)
 
         probabilities = torch.softmax(
-            outputs,
+            outputs / TEMPERATURE,
             dim=1
         )
 

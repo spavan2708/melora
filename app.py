@@ -21,7 +21,7 @@ from src.predict import (
 # ==========================================
 
 st.set_page_config(
-    page_title="DermaAI | Skin Lesion Research",
+    page_title="MELORA | Skin Lesion Research",
     page_icon="🔬",
     layout="wide",
     initial_sidebar_state="expanded"
@@ -110,7 +110,7 @@ def get_model():
 
 with st.sidebar:
 
-    st.title("🔬 DermaAI")
+    st.title("🔬 MELORA")
 
     st.caption("Skin Lesion Research Platform")
 
@@ -129,7 +129,7 @@ with st.sidebar:
 
     st.markdown("### Model")
 
-    st.success("ResNet50 Fine-tuned")
+    st.success("ResNet50 · Phase 5.2")
 
     st.caption("7 diagnostic categories")
 
@@ -142,22 +142,16 @@ with st.sidebar:
 # 5. HERO SECTION
 # ==========================================
 
-st.markdown("""
+st.html("""
 <div class="hero">
-
-    <div class="section-label">
-        DEEP LEARNING · COMPUTER VISION
-    </div>
-
-    <h1>DermaAI</h1>
-
+    <div class="section-label">DEEP LEARNING · COMPUTER VISION</div>
+    <h1>MELORA</h1>
     <p>
         An experimental skin lesion image classification
         platform powered by fine-tuned ResNet50.
     </p>
-
 </div>
-""", unsafe_allow_html=True)
+""")
 
 
 # ==========================================
@@ -207,7 +201,7 @@ if uploaded_file is not None:
 
         st.write("**Color mode:** RGB")
 
-        st.write("**Model:** ResNet50 Fine-tuned")
+        st.write("**Model:** ResNet50 · Phase 5.2")
 
         predict_clicked = st.button(
             "🔍 Analyze Image",
@@ -293,7 +287,7 @@ if "prediction" in st.session_state:
         <div class="result-card">
 
             <div class="section-label">
-                MODEL CONFIDENCE SCORE
+                CALIBRATED MODEL CONFIDENCE
             </div>
 
             <div class="result-value">
@@ -304,6 +298,12 @@ if "prediction" in st.session_state:
         """, unsafe_allow_html=True)
 
     st.markdown("### Class-wise Scores")
+
+    st.caption(
+        "Probabilities use temperature scaling fitted on the validation set. "
+        "Confidence scores are model outputs, not clinical probabilities "
+        "or diagnostic certainty."
+    )
 
     scores_df = pd.DataFrame({
         "Class": list(result["probabilities"].keys()),
@@ -459,5 +459,5 @@ Consult a qualified healthcare professional for medical concerns.
 st.divider()
 
 st.caption(
-    "DERMAAI · PyTorch · ResNet50 · Grad-CAM · Streamlit"
+    "MELORA · PyTorch · ResNet50 · Grad-CAM · Streamlit"
 )
